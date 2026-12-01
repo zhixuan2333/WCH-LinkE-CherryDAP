@@ -12,6 +12,7 @@ set(CMAKE_OBJCOPY ${CROSS_COMPILE}objcopy)
 set(CMAKE_OBJDUMP ${CROSS_COMPILE}objdump)
 set(SIZE ${CROSS_COMPILE}size)
 set(CMAKE_TRY_COMPILE_TARGET_TYPE STATIC_LIBRARY)
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 project(CH32V305_DAP C ASM)
 
@@ -31,9 +32,10 @@ include_directories(
         "User"
         "CherryUSB/class/cdc"
         "CherryUSB/class/msc"
+        "CherryUSB/class/hid"
         "CherryUSB/common"
         "CherryUSB/core"
-        "CherryUSB/port/ch32"
+        "CherryUSB/port/ch32/ch32hs"
         "CherryRB"
         "CherryDAP"
         "CherryDAP/DAP/Include"
@@ -46,9 +48,9 @@ file(GLOB_RECURSE SOURCES
         "Peripheral/src/*.c"
         "Startup/startup_ch32v30x_D8C.S"
         "User/*.c"
-        "CherryUSB/class/cdc/usbd_cdc.c"
+        "CherryUSB/class/cdc/usbd_cdc_acm.c"
         "CherryUSB/core/usbd_core.c"
-        "CherryUSB/port/ch32/usb_dc_usbhs.c"
+        "CherryUSB/port/ch32/ch32hs/usb_dc_usbhs.c"
         "CherryRB/chry_ringbuffer.c"
         "DAPHost/swd_host.c"
         "CherryDAP/DAP/Source/*.c"
@@ -92,6 +94,12 @@ add_link_options(
         -Wl,-Map,${PROJECT_BINARY_DIR}/${PROJECT_NAME}.map
         --specs=nano.specs --specs=nosys.specs
 )
+# The CherryUSB port defines USBHS_IRQHandler with the WCH-GCC-only
+# "WCH-Interrupt-fast" attribute. Rename it so User/main.c can provide a
+# handler that is correct on any GCC (see User/irq.h).
+set_source_files_properties(CherryUSB/port/ch32/ch32hs/usb_dc_usbhs.c PROPERTIES
+        COMPILE_DEFINITIONS "USBHS_IRQHandler=cherryusb_unused_USBHS_IRQHandler")
+
 add_executable(${PROJECT_NAME}.elf ${SOURCES} ${LINKER_SCRIPT})
 set_target_properties(${PROJECT_NAME}.elf PROPERTIES LINK_DEPENDS ${LINKER_SCRIPT})
 

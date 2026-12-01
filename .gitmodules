@@ -1,6 +1,6 @@
 [submodule "CherryUSB"]
 	path = CherryUSB
-	url = https://github.com/sakumisu/CherryUSB.git
+	url = https://github.com/cherry-embedded/CherryUSB.git
 [submodule "CherryRB"]
 	path = CherryRB
 	url = https://github.com/cherry-embedded/CherryRB.git

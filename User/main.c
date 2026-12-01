@@ -1,6 +1,7 @@
 #include "dap_main.h"
 #include "debug.h"
 #include "usb2uart.h"
+#include "irq.h"
 
 void enable_power_output(void)
 {
@@ -36,6 +37,32 @@ void usb_dc_low_level_init(void)
 {
     USBHS_RCC_Init();
     NVIC_EnableIRQ(USBHS_IRQn);
+}
+
+/* CherryUSB's port declares its own USBHS_IRQHandler with the WCH-only
+ * "WCH-Interrupt-fast" attribute; it is renamed at compile time (see
+ * CMakeLists.txt) and this portable wrapper is used instead. */
+void USBHS_IRQHandler(void) IRQ_HANDLER;
+void USBHS_IRQHandler(void)
+{
+    extern void USBD_IRQHandler(uint8_t busid);
+    USBD_IRQHandler(0);
+}
+
+/* Serial number = 96-bit unique ID (ESIG UNIID1..3) as hex */
+static void serial_number_init(void)
+{
+    static const char hex[] = "0123456789ABCDEF";
+    const volatile uint32_t *uid = (const volatile uint32_t *)0x1FFFF7E8;
+    char *p = serial_number_dynamic;
+
+    for (int i = 0; i < 3; i++) {
+        uint32_t v = uid[i];
+        for (int j = 28; j >= 0; j -= 4) {
+            *p++ = hex[(v >> j) & 0xF];
+        }
+    }
+    *p = '\0';
 }
 
 void check_iap_status(void)
@@ -78,9 +105,10 @@ int main(void)
     enable_power_output();
     //USART_Printf_Init(115200);
 
+    serial_number_init();
+    chry_dap_init(0, USBHS_BASE);
     uartx_preinit();
-    chry_dap_init();
-    while (!usb_device_is_configured()) {
+    while (!usb_device_is_configured(0)) {
     }
 
     //	printf("SystemClk:%d\r\n",SystemCoreClock);

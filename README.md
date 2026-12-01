@@ -11,6 +11,26 @@ Forked from https://gitee.com/fhcloud/ch32v305_dap/
 
 # Build
 
+Clone with submodules (CherryUSB v1.6.1, CherryRB):
+
+```bash
+git clone --recursive <this repo>
+# or, in an existing clone
+git submodule update --init
+```
+
+Either the MounRiver (WCH) GCC or upstream xPack `riscv-none-elf-gcc` works.
+Interrupt handlers use the standard `interrupt("machine")` attribute (see
+`User/irq.h`); the WCH-only `WCH-Interrupt-fast` attribute is silently ignored
+by upstream GCC and produces handlers that return with `ret` instead of `mret`.
+
+```bash
+./build.sh            # Release (-O3 + LTO), output in build-Release/
+./build.sh MinSizeRel # -Os
+```
+
+The original instructions using the MRS toolchain:
+
 1. Install [MRS Toolchain](https://github.com/ch32-riscv-ug/MounRiver_Studio_Community_miror) from mirror.
 ```bash
 curl -OL "https://github.com/ch32-riscv-ug/MounRiver_Studio_Community_miror/releases/download/1.92-toolchain/MRS_Toolchain_Linux_x64_V1.92.tar.xz"
