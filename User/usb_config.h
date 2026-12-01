@@ -31,7 +31,8 @@
 #define CONFIG_USB_HS
 
 /* attribute data into no cache ram */
-#define USB_NOCACHE_RAM_SECTION __attribute__((section(".noncacheable")))
+/* CH32V305 has no D-cache; ".bss.*" makes GCC emit NOBITS so the buffers are zeroed by startup and not stored in flash */
+#define USB_NOCACHE_RAM_SECTION __attribute__((section(".bss.noncacheable")))
 
 /* ================= USB Device Stack Configuration ================ */
 
