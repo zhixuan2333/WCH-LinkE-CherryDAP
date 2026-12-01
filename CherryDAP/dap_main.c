@@ -429,7 +429,8 @@ void usbd_cdc_acm_bulk_in(uint8_t busid, uint8_t ep, uint32_t nbytes)
     (void)busid;
 
     chry_ringbuffer_linear_read_done(&g_uartrx, nbytes);
-    if ((nbytes % DAP_PACKET_SIZE) == 0 && nbytes) {
+    /* WCH-LinkE: use the real mps, RV mode runs CDC at full speed (64) */
+    if ((nbytes % usbd_get_ep_mps(busid, ep)) == 0 && nbytes) {
         /* send zlp */
         usbd_ep_start_write(0, CDC_IN_EP, NULL, 0);
     } else {

@@ -75,13 +75,12 @@ static int access_begin(void)
     halted_by_us = 0;
     if (!(st & DMSTATUS_ALLHALTED)) {
         rv_dm_write(DM_CONTROL, 0x80000001); /* haltreq | dmactive */
-        for (int i = 0; i < 50; i++) {
-            if (rv_dm_read(DM_STATUS, &st) == 0 && (st & DMSTATUS_ALLHALTED)) {
-                break;
-            }
+        int halted = 0;
+        for (int i = 0; i < 50 && !halted; i++) {
+            halted = rv_dm_read(DM_STATUS, &st) == 0 && (st & DMSTATUS_ALLHALTED);
         }
         rv_dm_write(DM_CONTROL, 0x00000001);
-        if (!(st & DMSTATUS_ALLHALTED)) {
+        if (!halted) {
             goto fail;
         }
         halted_by_us = 1;
@@ -95,6 +94,12 @@ static int access_begin(void)
     return 0;
 
 fail:
+    if (halted_by_us) {
+        rv_dm_write(DM_CONTROL, 0x40000001);
+        Delay_Us(100);
+        rv_dm_write(DM_CONTROL, 0x00000001);
+        halted_by_us = 0;
+    }
     access_depth = 0;
     return -1;
 }
@@ -237,10 +242,14 @@ static int family_prefers_sdi(uint8_t family)
     }
 }
 
-/* Identify the chip. Fills rv_target.family / chip_id. */
+/* Identify the chip. Fills rv_target.family / chip_id.
+ * Note: CH32V103 and CH56x (DM 0x7f and ROM ID byte both read 0) are not
+ * identified yet; ch32fun has extra probes for them. */
 static int identify(void)
 {
     uint32_t id = 0;
+
+    rv_dm_halt(); /* ch32fun halts before reading 0x7f; attach leaves it halted anyway */
 
     if (rv_dm_read(DM_CHIPID, &id) != 0) {
         return -1;
@@ -311,7 +320,7 @@ static int identify(void)
     return 0;
 }
 
-int rv_dm_attach(uint8_t family_hint)
+int rv_dm_attach(uint8_t family_hint, rv_speed_t speed)
 {
     int sdi_first = family_prefers_sdi(family_hint);
 
@@ -331,11 +340,13 @@ int rv_dm_attach(uint8_t family_hint)
             /* Leave the hart halted like the genuine probe: wlink `status`
              * reads CSRs with abstract commands right after AttachChip. */
             rv_dm_halt();
+            rv_phy_set_speed(speed); /* undo the low-speed fallback */
             rv_target.attached = 1;
             return 0;
         }
         Delay_Ms(5);
     }
+    rv_phy_set_speed(speed);
     rv_phy_release();
     return -1;
 }

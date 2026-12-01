@@ -158,6 +158,7 @@ static void rv_usbd_event_handler(uint8_t busid, uint8_t event)
 /* ------------------------------------------------------------------------ */
 
 static uint8_t speed_family = RV_FAMILY_CH32V103;
+static rv_speed_t host_speed = RV_SPEED_HIGH;
 
 static int reply(uint8_t *resp, uint8_t cmd, const uint8_t *payload, uint8_t len)
 {
@@ -277,7 +278,7 @@ static int cmd_control(const uint8_t *p, uint8_t len, uint8_t *resp)
             return reply(resp, 0x0D, out, 4);
 
         case 0x02: /* AttachChip */
-            if (rv_dm_attach(speed_family) != 0) {
+            if (rv_dm_attach(speed_family, host_speed) != 0) {
                 return reply_error(resp);
             }
             out[0] = rv_target.family;
@@ -324,7 +325,8 @@ static int rv_process(const uint8_t *req, uint16_t n, uint8_t *resp)
         case 0x0C: /* SetSpeed: riscvchip, speed */
             if (len >= 2) {
                 speed_family = p[0];
-                rv_phy_set_speed((rv_speed_t)p[1]);
+                host_speed = (p[1] >= RV_SPEED_HIGH && p[1] <= RV_SPEED_LOW) ? (rv_speed_t)p[1] : RV_SPEED_HIGH;
+                rv_phy_set_speed(host_speed);
                 uint8_t ok = 0x01;
                 return reply(resp, 0x0C, &ok, 1);
             }

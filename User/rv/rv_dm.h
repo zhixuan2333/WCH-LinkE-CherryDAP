@@ -2,6 +2,7 @@
 #define RV_DM_H
 
 #include <stdint.h>
+#include "rv_phy.h"
 
 /* RISC-V debug module registers (DMI addresses) */
 #define DM_DATA0        0x04
@@ -47,7 +48,7 @@ extern rv_target_t rv_target;
 /* AttachChip: find the target on RVSWD or SDI, identify it.
  * family_hint is the riscvchip from the last SetSpeed (0x01 = unknown).
  * Returns 0 on success. */
-int rv_dm_attach(uint8_t family_hint);
+int rv_dm_attach(uint8_t family_hint, rv_speed_t speed);
 void rv_dm_detach(void);
 
 /* Raw DMI access with retry on SDI/RVSWD level errors. */
@@ -55,7 +56,10 @@ void rv_dm_write(uint8_t addr, uint32_t value);
 int rv_dm_read(uint8_t addr, uint32_t *value);
 
 /* Memory access through the program buffer. The hart is halted for the
- * duration and resumed afterwards if it was running. */
+ * duration and resumed afterwards if it was running. These clobber DATA0,
+ * PROGBUF0/1 and ABSTRACTAUTO, so the 0x11 / 06 01 commands that use them
+ * must not be interleaved with a host's own progbuf/autoexec setup (wlink
+ * and probe-rs only send them right after attach). */
 int rv_dm_read_mem32(uint32_t addr, uint32_t *value);
 int rv_dm_read_mem8(uint32_t addr, uint8_t *value);
 

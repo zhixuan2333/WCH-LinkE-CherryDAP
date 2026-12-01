@@ -22,7 +22,8 @@
  * The page is the last standard (4 KB) erase page of the 128 KB zero-wait
  * area. Ld/Link.ld stops the image before it.
  */
-#define LINK_MODE_PAGE_ADDR 0x0001F000UL
+#define LINK_MODE_PAGE_ADDR 0x0001F000UL /* read address (zero-wait alias) */
+#define LINK_MODE_PROG_ADDR 0x0801F000UL /* same page, address used for erase/program */
 #define LINK_MODE_MAGIC     0x4B4E494CUL /* "LINK" */
 
 typedef struct {
@@ -65,13 +66,13 @@ void link_mode_save(link_mode_t mode)
     __disable_irq();
     FLASH_Unlock();
     FLASH_ClearFlag(FLASH_FLAG_BSY | FLASH_FLAG_EOP | FLASH_FLAG_WRPRTERR);
-    if (FLASH_ErasePage(LINK_MODE_PAGE_ADDR) == FLASH_COMPLETE) {
+    if (FLASH_ErasePage(LINK_MODE_PROG_ADDR) == FLASH_COMPLETE) {
         /* mode first, magic last: a torn write never looks valid */
         uint32_t v = encode(mode);
-        FLASH_ProgramHalfWord(LINK_MODE_PAGE_ADDR + 4, (uint16_t)v);
-        FLASH_ProgramHalfWord(LINK_MODE_PAGE_ADDR + 6, (uint16_t)(v >> 16));
-        FLASH_ProgramHalfWord(LINK_MODE_PAGE_ADDR + 0, (uint16_t)LINK_MODE_MAGIC);
-        FLASH_ProgramHalfWord(LINK_MODE_PAGE_ADDR + 2, (uint16_t)(LINK_MODE_MAGIC >> 16));
+        FLASH_ProgramHalfWord(LINK_MODE_PROG_ADDR + 4, (uint16_t)v);
+        FLASH_ProgramHalfWord(LINK_MODE_PROG_ADDR + 6, (uint16_t)(v >> 16));
+        FLASH_ProgramHalfWord(LINK_MODE_PROG_ADDR + 0, (uint16_t)LINK_MODE_MAGIC);
+        FLASH_ProgramHalfWord(LINK_MODE_PROG_ADDR + 2, (uint16_t)(LINK_MODE_MAGIC >> 16));
     }
     FLASH_Lock();
     __enable_irq();

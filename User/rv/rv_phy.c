@@ -245,8 +245,11 @@ static int rvswd_read(uint8_t addr, uint32_t *value)
     }
     int p = swd_read_bit();
     swd_finish();
+    if (p != parity) {
+        return -1;
+    }
     *value = v;
-    return (p == parity) ? 0 : -1;
+    return 0;
 }
 
 /* ------------------------------------------------------------------------ */
@@ -346,5 +349,8 @@ int rv_phy_read(uint8_t addr, uint32_t *value)
     }
     __enable_irq();
     Delay_Us(phy_mode == RV_PHY_SDI ? 8 : 2);
+    if (r != 0 && phy_mode == RV_PHY_SDI) {
+        Delay_Us(100); /* aborted mid-frame: long idle so the target resyncs */
+    }
     return r;
 }
