@@ -3,6 +3,7 @@
 #include "usb2uart.h"
 #include "irq.h"
 #include "link_mode.h"
+#include "rv_main.h"
 
 void enable_power_output(void)
 {
@@ -107,15 +108,20 @@ int main(void)
     //USART_Printf_Init(115200);
 
     serial_number_init();
-    chry_dap_init(0, USBHS_BASE);
-    uartx_preinit();
-    while (!usb_device_is_configured(0)) {
+
+    /* One image, two USB personalities. The mode survives resets and power
+     * cycles (User/link_mode.c); the IAP button check above stays first. */
+    if (link_mode_load() == LINK_MODE_RV) {
+        rv_main();
+        uartx_preinit();
+        while (1) {
+            rv_poll();
+            link_mode_poll();
+        }
     }
 
-    //	printf("SystemClk:%d\r\n",SystemCoreClock);
-    //	printf( "ChipID:%08x\r\n", DBGMCU_GetCHIPID() );
-    //	printf("This is printf example\r\n");
-
+    chry_dap_init(0, USBHS_BASE);
+    uartx_preinit();
     while (1) {
         chry_dap_handle();
         chry_dap_usb2uart_handle();

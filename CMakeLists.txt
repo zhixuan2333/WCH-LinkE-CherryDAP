@@ -30,6 +30,7 @@ include_directories(
         "Debug"
         "Peripheral/inc"
         "User"
+        "User/rv"
         "CherryUSB/class/cdc"
         "CherryUSB/class/msc"
         "CherryUSB/class/hid"

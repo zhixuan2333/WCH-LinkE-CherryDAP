@@ -31,6 +31,7 @@ typedef struct {
 } link_mode_record_t;
 
 static volatile int8_t pending_mode = -1;
+static volatile uint8_t pending_isp;
 
 static uint32_t encode(link_mode_t mode)
 {
@@ -81,15 +82,43 @@ void link_mode_request_switch(link_mode_t mode)
     pending_mode = (int8_t)mode;
 }
 
+void link_mode_request_isp(void)
+{
+    pending_isp = 1;
+}
+
+/*
+ * Boot into the system (ROM) bootloader on the next software reset by
+ * setting FLASH_STATR.BOOT_MODE (bit 14), unlocked through BOOT_MODEKEYR
+ * (offset 0x28). This is what WCH's SystemReset_StartMode(Start_Mode_BOOT)
+ * does in the CH32V00x/V20x SPLs; the bundled V30x SPL predates it, so the
+ * register is accessed by address. A power cycle always boots the user
+ * application again, so this cannot lock the probe out.
+ */
+static void set_boot_to_rom(void)
+{
+    volatile uint32_t *boot_modekeyr = (volatile uint32_t *)(FLASH_R_BASE + 0x28);
+
+    FLASH_Unlock();
+    *boot_modekeyr = 0x45670123;
+    *boot_modekeyr = 0xCDEF89AB;
+    FLASH->STATR |= (1u << 14);
+    FLASH_Lock();
+}
+
 void link_mode_poll(void)
 {
-    if (pending_mode < 0) {
+    if (pending_mode < 0 && !pending_isp) {
         return;
     }
 
     /* let the response (if any) leave the endpoint before USB goes away */
     Delay_Ms(20);
-    link_mode_save((link_mode_t)pending_mode);
+    if (pending_isp) {
+        set_boot_to_rom();
+    } else {
+        link_mode_save((link_mode_t)pending_mode);
+    }
 
     /* drop the D+ pull-up first so the host sees a clean disconnect */
     USBHSD->CONTROL &= ~(1 << 4); /* USBHS_DEV_PU_EN */

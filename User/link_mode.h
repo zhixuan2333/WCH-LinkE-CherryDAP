@@ -22,6 +22,10 @@ void link_mode_save(link_mode_t mode);
  * handlers: the switch happens after the current response has been sent. */
 void link_mode_request_switch(link_mode_t mode);
 
+/* Ask the main loop to reboot into the ROM USB ISP bootloader (wchisp),
+ * the software equivalent of holding the IAP button. */
+void link_mode_request_isp(void);
+
 /* Call from the main loop. Performs a pending switch (does not return). */
 void link_mode_poll(void);
 

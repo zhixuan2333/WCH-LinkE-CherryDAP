@@ -19,6 +19,9 @@
 #define WCH_MODE_CMD    0xFF
 #define WCH_MODE_TO_RV  0x52
 #define WCH_MODE_TO_DAP 0x41
+/* Extension (not in the genuine firmware's DAP mode): 81 0f 01 01 reboots
+ * into the ROM ISP bootloader, same bytes as RV-mode SetIAPMode. */
+#define WCH_IAP_CMD     0x0F
 
 uint32_t DAP_ProcessVendorCommand(const uint8_t *request, uint8_t *response)
 {
@@ -36,6 +39,11 @@ uint32_t DAP_ProcessVendorCommand(const uint8_t *request, uint8_t *response)
                 } else {
                     *response = DAP_ERROR;
                 }
+                num++;
+            } else if (request[0] == WCH_IAP_CMD && request[1] == 0x01 && request[2] == 0x01) {
+                num += 3U << 16;
+                link_mode_request_isp();
+                *response = DAP_OK;
                 num++;
             }
             break;
