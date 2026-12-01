@@ -100,6 +100,9 @@ add_link_options(
 set_source_files_properties(CherryUSB/port/ch32/ch32hs/usb_dc_usbhs.c PROPERTIES
         COMPILE_DEFINITIONS "USBHS_IRQHandler=cherryusb_unused_USBHS_IRQHandler")
 
+# Vendor commands are implemented in User/dap_vendor.c
+list(FILTER SOURCES EXCLUDE REGEX ".*/CherryDAP/DAP/Source/DAP_vendor\\.c$")
+
 add_executable(${PROJECT_NAME}.elf ${SOURCES} ${LINKER_SCRIPT})
 set_target_properties(${PROJECT_NAME}.elf PROPERTIES LINK_DEPENDS ${LINKER_SCRIPT})
 

@@ -2,6 +2,7 @@
 #include "debug.h"
 #include "usb2uart.h"
 #include "irq.h"
+#include "link_mode.h"
 
 void enable_power_output(void)
 {
@@ -118,5 +119,6 @@ int main(void)
     while (1) {
         chry_dap_handle();
         chry_dap_usb2uart_handle();
+        link_mode_poll();
     }
 }
