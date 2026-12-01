@@ -9,6 +9,31 @@ Binaries included. Flash them to a WCH-LinkE probe: push the 'IAP' button and th
 
 Forked from https://gitee.com/fhcloud/ch32v305_dap/
 
+# Modes
+
+One image, two USB personalities, selected at boot. The mode is stored in the
+last 4 KB flash page and survives resets and power cycles.
+
+| Mode | VID:PID | Used by |
+|------|---------|---------|
+| DAP  | 1a86:8012 | CMSIS-DAP v2 (USB HS) for ARM SWD/JTAG + VCOM: probe-rs, OpenOCD, pyOCD |
+| RV   | 1a86:8010 | WCH-Link protocol for WCH RISC-V parts (RVSWD 2-wire, SDI 1-wire): wlink, probe-rs, minichlink |
+
+Fresh flash starts in DAP mode. Switch with wlink:
+
+```bash
+wlink mode-switch --rv    # DAP -> RV
+wlink mode-switch --dap   # RV  -> DAP
+```
+
+RV-mode status: probe info, attach/chip detection, raw DMI, ESIG, reset and
+mode switching are implemented; wlink's built-in flash commands are not yet
+(probe-rs flashes through DMI and does not need them). See
+`doc/genuine-wch-linke.md` for the genuine probe's descriptors and traces.
+
+Flashing this firmware: hold the IAP button while plugging in (ROM ISP), then
+`wchisp flash build-Release/CH32V305_DAP.bin`.
+
 # Build
 
 Clone with submodules (CherryUSB v1.6.1, CherryRB):
